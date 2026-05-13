@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulador – Ley de Moseley</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+
+  <!-- HERO HEADER -->
+  <header class="hero">
+    <div class="hero-bg"></div>
+    <div class="hero-content">
+      <div class="hero-badge">Física Moderna · Rayos X Característicos</div>
+      <h1>Ley de <em>Moseley</em></h1>
+      <p class="hero-subtitle">Descubre cómo Henry Moseley (1913) reveló que la frecuencia de los rayos X emitidos por un elemento depende directamente de su número atómico Z, estableciendo el orden fundamental de la tabla periódica.</p>
+      <div class="hero-formula">
+        <span class="formula-math">√<em>f</em> = <em>a</em>(<em>Z</em> − σ)</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- NAVIGATION TABS -->
+  <nav class="tab-nav">
+    <div class="tab-nav-inner">
+      <button class="tab-btn active" data-tab="calculator">🔬 Simulación </button>
+      <button class="tab-btn" data-tab="graph">📈 Gráfica de Moseley</button>
+      <button class="tab-btn" data-tab="compare">⚖️ Comparar Elementos</button>
+      <button class="tab-btn" data-tab="theory">📖 Teoría</button>
+    </div>
+  </nav>
+
+  <main class="container">
+
+    <!-- ===== TAB 1: CALCULADORA ===== -->
+    <section id="tab-calculator" class="tab-content active">
+      <div class="two-col">
+
+        <!-- LEFT: INPUTS -->
+        <div class="card input-card">
+          <h2 class="card-title">⚙️ Parámetros de entrada</h2>
+
+          <div class="form-group">
+            <label>Seleccionar elemento</label>
+            <div class="element-picker">
+              <select id="elementSelect" class="styled-select">
+                {% for sym, el in elements.items() %}
+                <option value="{{ sym }}" data-z="{{ el.Z }}">{{ sym }} — {{ el.name }} (Z = {{ el.Z }})</option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>O introducir Z manualmente</label>
+            <div class="z-slider-row">
+              <input type="range" id="zSlider" min="20" max="50" value="26" class="styled-range" />
+              <div class="z-badge" id="zBadge">Z = 26</div>
+            </div>
+            <div class="element-preview" id="elementPreview">
+              <div class="atom-symbol">Fe</div>
+              <div class="atom-info">
+                <span class="atom-name">Hierro</span>
+                <span class="atom-z">Número atómico: 26</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Serie espectral</label>
+            <div class="series-toggle">
+              <button class="series-btn active" data-series="K">
+                <span class="series-label">Serie K<sub>α</sub></span>
+                <span class="series-desc">n₂=2 → n₁=1</span>
+              </button>
+              <button class="series-btn" data-series="L">
+                <span class="series-label">Serie L<sub>α</sub></span>
+                <span class="series-desc">n₃=3 → n₂=2</span>
+              </button>
+            </div>
+          </div>
+
+          <button id="calcBtn" class="btn-primary">
+            <span>Calcular rayos X</span>
+            <span class="btn-icon">→</span>
+          </button>
+        </div>
+
+        <!-- RIGHT: RESULTS -->
+        <div class="card result-card" id="resultCard">
+          <div class="result-placeholder" id="resultPlaceholder">
+            <div class="placeholder-icon">⚛️</div>
+            <p>Selecciona un elemento y pulsa <strong>Calcular</strong> para ver los resultados</p>
+          </div>
+
+          <div class="result-content" id="resultContent" style="display:none">
+            <h2 class="card-title">📊 Resultados</h2>
+            <div class="metrics-grid" id="metricsGrid"></div>
+            <div class="moseley-line" id="moseleyLine"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP-BY-STEP PROCEDURE -->
+      <div class="card steps-card" id="stepsCard" style="display:none">
+        <h2 class="card-title">🧮 Procedimiento paso a paso</h2>
+        <p class="steps-intro">Cada paso explica el razonamiento físico detrás del cálculo.</p>
+        <div class="steps-container" id="stepsContainer"></div>
+      </div>
+    </section>
+
+    <!-- ===== TAB 2: GRÁFICA ===== -->
+    <section id="tab-graph" class="tab-content">
+      <div class="card">
+        <h2 class="card-title">📈 Gráfica de Moseley: √<em>f</em> vs <em>Z</em></h2>
+        <p class="card-desc">La linealidad de esta gráfica fue la prueba empírica que validó el concepto de número atómico como propiedad fundamental del átomo, superando el peso atómico como criterio de ordenación.</p>
+        <div class="graph-controls">
+          <label>Serie:</label>
+          <select id="graphSeries" class="styled-select-sm">
+            <option value="K">Kα (n=2→1)</option>
+            <option value="L">Lα (n=3→2)</option>
+          </select>
+          <label>Magnitud Y:</label>
+          <select id="graphYAxis" class="styled-select-sm">
+            <option value="sqrt_freq">√f (Hz½)</option>
+            <option value="energy_keV">Energía (keV)</option>
+            <option value="wavelength_pm">Longitud de onda (pm)</option>
+          </select>
+          <button id="buildGraphBtn" class="btn-secondary">Generar gráfica</button>
+        </div>
+        <div class="chart-wrapper">
+          <canvas id="moseleyChart" width="800" height="420"></canvas>
+        </div>
+        <div class="chart-annotation" id="chartAnnotation"></div>
+      </div>
+    </section>
+
+    <!-- ===== TAB 3: COMPARAR ===== -->
+    <section id="tab-compare" class="tab-content">
+      <div class="card">
+        <h2 class="card-title">⚖️ Comparar elementos</h2>
+        <p class="card-desc">Selecciona múltiples elementos para comparar sus propiedades espectrales de rayos X lado a lado.</p>
+        <div class="compare-controls">
+          <label>Seleccionar elementos:</label>
+          <div class="element-chips" id="elementChips">
+            {% for sym, el in elements.items() %}
+            <button class="chip" data-sym="{{ sym }}" data-z="{{ el.Z }}">{{ sym }}</button>
+            {% endfor %}
+          </div>
+          <div class="compare-actions">
+            <select id="compareSeries" class="styled-select-sm">
+              <option value="K">Serie Kα</option>
+              <option value="L">Serie Lα</option>
+            </select>
+            <button id="compareBtn" class="btn-secondary">Comparar seleccionados</button>
+            <button id="clearCompare" class="btn-ghost">Limpiar</button>
+          </div>
+        </div>
+        <div id="compareTable"></div>
+      </div>
+    </section>
+
+    <!-- ===== TAB 4: TEORÍA ===== -->
+    <section id="tab-theory" class="tab-content">
+      <div class="theory-layout">
+        <aside class="theory-toc">
+          <h3>Contenido</h3>
+          <ul>
+            <li><a href="#t-historia">Historia</a></li>
+            <li><a href="#t-ley">La Ley</a></li>
+            <li><a href="#t-derivacion">Derivación</a></li>
+            <li><a href="#t-series">Series espectrales</a></li>
+            <li><a href="#t-aplicaciones">Aplicaciones</a></li>
+          </ul>
+        </aside>
+        <div class="theory-content">
+
+          <div class="theory-section" id="t-historia">
+            <h2>Historia y contexto</h2>
+            <div class="timeline">
+              <div class="timeline-item">
+                <div class="timeline-year">1895</div>
+                <div class="timeline-text">Wilhelm Röntgen descubre los rayos X accidentalmente en su laboratorio de Wurzburgo.</div>
+              </div>
+              <div class="timeline-item">
+                <div class="timeline-year">1913</div>
+                <div class="timeline-text">Henry Moseley, con tan solo 26 años, bombardea distintos metales con electrones y mide las frecuencias de los rayos X emitidos, descubriendo la ley que lleva su nombre.</div>
+              </div>
+              <div class="timeline-item">
+                <div class="timeline-year">1913</div>
+                <div class="timeline-text">Moseley publica sus resultados en <em>Philosophical Magazine</em>, demostrando que √f es lineal con Z y predice la existencia de cuatro elementos aún desconocidos (Z=43, 61, 72, 75).</div>
+              </div>
+              <div class="timeline-item">
+                <div class="timeline-year">1915</div>
+                <div class="timeline-text">Henry Moseley muere en la batalla de Gallipoli con 27 años. Su muerte prematura privó a la ciencia de uno de sus mayores talentos.</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="theory-section" id="t-ley">
+            <h2>La Ley de Moseley</h2>
+            <div class="law-box">
+              <div class="law-formula">f = R·c·(Z − σ)² · (1/n₁² − 1/n₂²)</div>
+              <div class="law-alt">equivalentemente: √f = a·(Z − b)</div>
+            </div>
+            <div class="variables-table">
+              <div class="var-row header">
+                <span>Símbolo</span><span>Nombre</span><span>Valor / Descripción</span>
+              </div>
+              <div class="var-row">
+                <span class="mono">f</span><span>Frecuencia</span><span>Frecuencia del fotón de rayos X (Hz)</span>
+              </div>
+              <div class="var-row">
+                <span class="mono">Z</span><span>Número atómico</span><span>Número de protones en el núcleo</span>
+              </div>
+              <div class="var-row">
+                <span class="mono">σ</span><span>Constante de apantallamiento</span><span>≈ 1 (serie K), ≈ 7.4 (serie L)</span>
+              </div>
+              <div class="var-row">
+                <span class="mono">R</span><span>Constante de Rydberg</span><span>1.097 × 10⁷ m⁻¹</span>
+              </div>
+              <div class="var-row">
+                <span class="mono">c</span><span>Velocidad de la luz</span><span>3 × 10⁸ m/s</span>
+              </div>
+              <div class="var-row">
+                <span class="mono">n₁, n₂</span><span>Niveles cuánticos</span><span>Inicial y final de la transición electrónica</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="theory-section" id="t-derivacion">
+            <h2>Derivación física</h2>
+            <p>La ley de Moseley se deriva del modelo atómico de Bohr, extendido a átomos multielectrónicos mediante el concepto de apantallamiento:</p>
+            <div class="derivation-steps">
+              <div class="deriv-step">
+                <div class="deriv-num">1</div>
+                <div class="deriv-content">
+                  <strong>Modelo de Bohr para un electrón:</strong>
+                  <div class="small-formula">Eₙ = −13.6 eV · Z²/n²</div>
+                  <p>Para el hidrógeno (Z=1), la energía de cada nivel cuántico depende de Z².</p>
+                </div>
+              </div>
+              <div class="deriv-step">
+                <div class="deriv-num">2</div>
+                <div class="deriv-content">
+                  <strong>Apantallamiento nuclear:</strong>
+                  <div class="small-formula">Z_eff = Z − σ</div>
+                  <p>Los electrones internos apantallan parte de la carga nuclear. El electrón que transita "ve" una carga efectiva Z_eff.</p>
+                </div>
+              </div>
+              <div class="deriv-step">
+                <div class="deriv-num">3</div>
+                <div class="deriv-content">
+                  <strong>Energía del fotón emitido:</strong>
+                  <div class="small-formula">hf = |E_n₂ − E_n₁| = 13.6 eV·Z_eff²·(1/n₁² − 1/n₂²)</div>
+                  <p>La diferencia de energía entre niveles se emite como un fotón de rayos X.</p>
+                </div>
+              </div>
+              <div class="deriv-step">
+                <div class="deriv-num">4</div>
+                <div class="deriv-content">
+                  <strong>Resultado: la Ley de Moseley</strong>
+                  <div class="small-formula">√f ∝ (Z − σ)</div>
+                  <p>La raíz cuadrada de la frecuencia es proporcional al número atómico efectivo: relación lineal.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="theory-section" id="t-series">
+            <h2>Series espectrales</h2>
+            <div class="series-cards">
+              <div class="series-card series-k">
+                <h3>Serie K (Kα)</h3>
+                <p>Transición: n=2 → n=1</p>
+                <p>Constante σ = 1</p>
+                <p>Rayos X más energéticos y de menor longitud de onda. Se producen cuando un electrón de la capa L cae a un hueco en la capa K.</p>
+              </div>
+              <div class="series-card series-l">
+                <h3>Serie L (Lα)</h3>
+                <p>Transición: n=3 → n=2</p>
+                <p>Constante σ = 7.4</p>
+                <p>Rayos X menos energéticos. Ocurren cuando un electrón de la capa M cae al hueco en la capa L. Requieren elementos más pesados.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="theory-section" id="t-aplicaciones">
+            <h2>Aplicaciones modernas</h2>
+            <div class="apps-grid">
+              <div class="app-card">
+                <div class="app-icon">🔍</div>
+                <h4>Fluorescencia de rayos X (XRF)</h4>
+                <p>Identifica elementos en muestras sin destruirlas. Usada en arqueología, control de calidad industrial y análisis forense.</p>
+              </div>
+              <div class="app-card">
+                <div class="app-icon">🏥</div>
+                <h4>Espectroscopía médica</h4>
+                <p>Análisis de la composición elemental de tejidos y fluidos biológicos para diagnóstico de enfermedades.</p>
+              </div>
+              <div class="app-card">
+                <div class="app-icon">🌍</div>
+                <h4>Geoquímica</h4>
+                <p>Determinación de la composición elemental de rocas, minerales y suelos en exploración minera y ambiental.</p>
+              </div>
+              <div class="app-card">
+                <div class="app-icon">🎨</div>
+                <h4>Arte y patrimonio</h4>
+                <p>Análisis no destructivo de pinturas y objetos históricos para autenticarlos y estudiar técnicas de los maestros.</p>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="footer">
+    <p>Simulador de la Ley de Moseley · Física Moderna · <span id="year"></span></p>
+    <p class="footer-sub">Basado en el trabajo de Henry Moseley (1887–1915)</p>
+  </footer>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>
